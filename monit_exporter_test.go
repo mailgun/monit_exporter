@@ -41,7 +41,7 @@ func TestFieldsParsing(t *testing.T) {
 		t.Error("Unable to parse XML:", err)
 	}
 	if parsedData.MonitServices[0].Name != monitServiceName {
-		t.Errorf("want Name  %d, have %d.", monitServiceName, parsedData.MonitServices[0].Name)
+		t.Errorf("want Name  %s, have %s.", monitServiceName, parsedData.MonitServices[0].Name)
 	}
 }
 

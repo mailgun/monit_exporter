@@ -6,11 +6,12 @@ import (
 	"encoding/xml"
 	"flag"
 	"io/ioutil"
+	"log"
 	"net/http"
 	"sync"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/log"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/spf13/viper"
 	"golang.org/x/net/html/charset"
 )
@@ -74,13 +75,13 @@ func FetchMonitStatus(c *Config) ([]byte, error) {
 
 	req, err := http.NewRequest("GET", c.monit_scrape_uri, nil)
 	if err != nil {
-		log.Errorf("Unable to create request: %v", err)
+		log.Printf("Unable to create request: %v", err)
 	}
 
 	req.SetBasicAuth(c.monit_user, c.monit_password)
 	resp, err := client.Do(req)
 	if err != nil {
-		log.Error("Unable to fetch monit status")
+		log.Print("Unable to fetch monit status")
 		return nil, err
 	}
 	data, err := ioutil.ReadAll(resp.Body)
@@ -164,14 +165,14 @@ func (e *Exporter) scrape() error {
 		// set "monit_exporter_up" gauge to 0, remove previous metrics from e.checkStatus vector
 		e.up.Set(0)
 		e.checkStatus.Reset()
-		log.Errorf("Error getting monit status: %v", err)
+		log.Printf("Error getting monit status: %v", err)
 		return err
 	} else {
 		parsedData, err := ParseMonitStatus(data)
 		if err != nil {
 			e.up.Set(0)
 			e.checkStatus.Reset()
-			log.Errorf("Error parsing data from monit: %v", err)
+			log.Printf("Error parsing data from monit: %v", err)
 		} else {
 			e.up.Set(1)
 			// Constructing metrics
@@ -206,7 +207,7 @@ func main() {
 	prometheus.MustRegister(exporter)
 
 	log.Printf("Starting monit_exporter: %s", config.listen_address)
-	http.Handle(config.metrics_path, prometheus.Handler())
+	http.Handle(config.metrics_path, promhttp.Handler())
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`<html>
             <head><title>Monit Exporter</title></head>
